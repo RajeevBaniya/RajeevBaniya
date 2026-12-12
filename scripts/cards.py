@@ -11,11 +11,11 @@ These are files in your own repo, so they render as long as GitHub renders.
 Writes <out>/card-stats-{dark,light}.svg plus one card per repo listed in
 assets/projects.json, as <out>/card-<repo>-{dark,light}.svg.
 
-Star and fork counts come from the live API on every run. Descriptions come from
+Repo star and fork counts come from the live API on every run. Descriptions come from
 projects.json when set, otherwise the repo's own GitHub description.
 
-A token in $GITHUB_TOKEN unlocks the contribution and streak numbers (they need
-the GraphQL API). Without one the card still renders, minus those three tiles.
+No token is needed: contributions fall back to the public profile page. One in
+$GITHUB_TOKEN raises the API rate limit.
 """
 
 from __future__ import annotations
@@ -115,10 +115,12 @@ query($login:String!){
 """
 
 
-def scrape_days(user: str):
-    """Public contribution calendar, no token needed: [(date, count)]."""
+def scrape_days(user: str, year: int | None = None):
+    """Public contribution calendar, no token needed: [(date, count)].
+    The last 12 months, or one calendar year."""
     import re
-    req = urllib.request.Request(f"https://github.com/users/{user}/contributions", headers=UA)
+    query = f"?from={year}-01-01&to={year}-12-31" if year else ""
+    req = urllib.request.Request(f"https://github.com/users/{user}/contributions{query}", headers=UA)
     html = urllib.request.urlopen(req, timeout=30).read().decode()
     dates = dict((i, d) for d, i in re.findall(r'data-date="([\d-]+)"[^>]*?id="([^"]+)"', html))
     days = []
@@ -149,12 +151,20 @@ def contribution_days(user: str, token: str | None):
     return days or None
 
 
-def fetch_contributions(user: str, token: str | None):
-    """Return (total, current_streak, longest_streak) or None."""
-    days = contribution_days(user, token)
-    if not days:
+def all_time_days(user: str, since: int):
+    """[(date, count)] for every year since `since`, or None. All or nothing,
+    so a failed year never shows up as a smaller total."""
+    try:
+        days = []
+        for year in range(since, dt.date.today().year + 1):
+            got = scrape_days(user, year)
+            if not got:
+                raise ValueError(f"no calendar for {year}")
+            days += got
+        return days
+    except Exception as e:
+        print(f"  all-time contributions unavailable ({e})", file=sys.stderr)
         return None
-    return (sum(c for _, c in days), *streaks(days))
 
 
 def streaks(days):
@@ -242,8 +252,8 @@ def render_stats(user, stats, theme):
     pad = 22
     vp = pad + 8  # vertical padding, roomier than the side padding
     # Fixed 2x3 order; a metric that could not be fetched shows an em dash.
-    order = ["Contributions (1y)", "Public repos", "Longest streak",
-             "Current streak", "Total stars", "Followers"]
+    order = ["Contributions (1y)", "Avg per active day", "Longest streak",
+             "Public repos", "Active days"]
     have = dict(stats)
     tiles = [(have.get(k, "—"), k) for k in order]
     cols = 3
@@ -393,20 +403,20 @@ def main(argv=None):
             break
         page += 1
     owned = [r for r in repos if not r["fork"]]
-    stars = sum(r["stargazers_count"] for r in owned)
 
-    tiles = [("Total stars", f"{stars:,}"),
-             ("Public repos", f"{user['public_repos']:,}"),
-             ("Followers", f"{user['followers']:,}")]
+    tiles = [("Public repos", f"{user['public_repos']:,}")]
 
-    contrib = fetch_contributions(args.user, token)
-    if contrib:
-        total, current, longest = contrib
-        tiles += [("Contributions (1y)", f"{total:,}"),
-                  ("Current streak", f"{current:,}"),
-                  ("Longest streak", f"{longest:,}")]
-    else:
-        print("  note: no usable token, skipping contribution tiles", file=sys.stderr)
+    days = contribution_days(args.user, token)
+    if days:
+        tiles += [("Contributions (1y)", f"{sum(c for _, c in days):,}"),
+                  ("Longest streak", f"{streaks(days)[1]:,}")]
+
+    history = all_time_days(args.user, int(user["created_at"][:4]))
+    if history:
+        total, active = sum(c for _, c in history), sum(c > 0 for _, c in history)
+        tiles.append(("Active days", f"{active:,}"))
+        if active:
+            tiles.append(("Avg per active day", f"{total / active:.1f}"))
 
     for theme in ("dark", "light"):
         dest = args.out / f"card-stats-{theme}.svg"

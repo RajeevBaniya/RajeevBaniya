@@ -89,9 +89,9 @@ I also build AI features: **RAG pipelines**, **LLM integrations** and **agent wo
 <table align="center"><tr>
 <td>
 <picture>
-  <source media="(prefers-color-scheme: dark)"  srcset="assets/card-stats-dark.svg?v=2">
-  <source media="(prefers-color-scheme: light)" srcset="assets/card-stats-light.svg?v=2">
-  <img src="assets/card-stats-dark.svg?v=2" width="410" alt="GitHub statistics">
+  <source media="(prefers-color-scheme: dark)"  srcset="assets/card-stats-dark.svg?v=3">
+  <source media="(prefers-color-scheme: light)" srcset="assets/card-stats-light.svg?v=3">
+  <img src="assets/card-stats-dark.svg?v=3" width="410" alt="GitHub statistics">
 </picture>
 </td>
 <td>
