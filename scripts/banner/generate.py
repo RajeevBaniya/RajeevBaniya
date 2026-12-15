@@ -36,9 +36,9 @@ ROWS = [
     ("Role", "Full Stack Developer"),
     ("Status", "Idea → Plan → Build → Ship → Learn"),
     ("Focus", "LLMs · RAG Pipelines · AI Products"),
-    ("Core.Lang", "Python · TypeScript · JavaScript · Go · SQL"),
+    ("Core.Lang", "Python · TypeScript · JavaScript · SQL"),
     ("Core.Frontend", "React · Next.js · Tailwind CSS · Vite"),
-    ("Core.Backend", "FastAPI · Node.js · Express.js"),
+    ("Core.Backend", "FastAPI · Node.js · Express.js · Go"),
     ("Core.Database", "PostgreSQL · MySQL · MongoDB · Redis · Supabase"),
     ("Core.AI", "RAG · LangChain · LangGraph · Pinecone"),
     ("Core.LLM", "Hugging Face · Gemini · Groq"),
@@ -483,7 +483,7 @@ def main() -> None:
         for name, points in sampled.items():
             np.save(DATA / f"{name}-{theme}.npy", points)
         svg = render_svg(theme, portraits[theme], sampled, rng)
-        output = ASSETS / f"banner-{theme}.v15.svg"
+        output = ASSETS / f"banner-{theme}.v16.svg"
         output.write_text(svg, encoding="utf-8")
         byte_size = output.stat().st_size
         print(
