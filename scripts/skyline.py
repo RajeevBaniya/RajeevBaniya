@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the last 26 weeks of contributions as an isometric 3D city into the right
+"""Draw this calendar year's contributions as an isometric 3D city into the right
 half of assets/signals-{dark,light}.svg. Stdlib only.
 
     python scripts/skyline.py --user RajeevBaniya
@@ -17,7 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-from cards import contribution_days, streaks
+from cards import contribution_days
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 WEEKS = 26
@@ -80,7 +80,6 @@ def render(grid, dates, theme: str, today: dt.date) -> str:
     peak = max(flat) or 1
     total, active = sum(flat), sum(c > 0 for c in flat)
     cells = [(w, d) for w in range(WEEKS) for d in range(7) if dates[w][d]]
-    current, _ = streaks([(dates[w][d], grid[w][d]) for w, d in cells])
     lw, ld = cells[-1]                                       # today
     height = lambda c: FLOOR_H if c == 0 else FLOOR_H + MAX_H * math.sqrt(c / peak)
 
@@ -107,7 +106,7 @@ def render(grid, dates, theme: str, today: dt.date) -> str:
            f'<text x="660" y="46" text-anchor="middle" font-size="20" font-weight="700" '
            f'fill="{acc}">Activity Skyline{fade(0, .6)}</text>',
            f'<text x="660" y="68" text-anchor="middle" font-size="10.5" letter-spacing="1.4" fill="{t["muted"]}">'
-           f'LAST {WEEKS} WEEKS  ·  UPDATED {today.strftime("%d %b").upper()}{fade(.2)}</text>',
+           f'{today.year}  ·  UPDATED {today.strftime("%d %b").upper()}{fade(.2)}</text>',
            # LIVE pill
            f'<g opacity="0">{fade(.3)}<rect x="808" y="31" width="52" height="19" rx="9.5" fill="{acc}" '
            f'fill-opacity=".12" stroke="{acc}" stroke-opacity=".5"/>'
@@ -201,7 +200,7 @@ def render(grid, dates, theme: str, today: dt.date) -> str:
 
     # Stat chips.
     chips = [(f"{total:,}", "CONTRIBUTIONS"), (str(peak), "BEST DAY"),
-             (str(current), "DAY STREAK"), (str(active), "ACTIVE DAYS")]
+             (str(active), "ACTIVE DAYS")]
     cw, gap, y0 = 98, 8, 344
     x0 = 660 - (len(chips) * cw + (len(chips) - 1) * gap) / 2
     for i, (val, label) in enumerate(chips):
@@ -240,12 +239,16 @@ def main(argv=None):
     days = contribution_days(args.user, os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
     if not days:
         sys.exit("no contribution data; leaving signals untouched")
-    # Whole weeks, Sunday-first like GitHub; the current week is partial.
+    # The current calendar year, Sunday-first weeks like GitHub; days before 1 Jan
+    # and after today stay empty. Rolls over to the new year on its own.
+    global WEEKS
     last = days[-1][0]
-    start_idx = len(days) - (WEEKS - 1) * 7 - ((last.weekday() + 1) % 7) - 1
+    days = [(d, c) for d, c in days if d.year == last.year]
+    lead = (days[0][0].weekday() + 1) % 7
+    WEEKS = (lead + len(days) - 1) // 7 + 1
     grid = [[0] * 7 for _ in range(WEEKS)]
     dates = [[None] * 7 for _ in range(WEEKS)]
-    for i, (day, c) in enumerate(days[max(start_idx, 0):]):
+    for i, (day, c) in enumerate(days, lead):
         grid[i // 7][i % 7], dates[i // 7][i % 7] = c, day
 
     for theme in THEMES:

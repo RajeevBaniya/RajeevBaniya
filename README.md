@@ -65,12 +65,12 @@ I also build AI features: **RAG pipelines**, **LLM integrations** and **agent wo
 
 ## SIGNALS
 
-<!-- Left: skill radar. Right: 3D activity skyline of the last 26 weeks, refreshed hourly
+<!-- Left: skill radar. Right: 3D activity skyline of the current year, refreshed hourly
      by scripts/skyline.py in .github/workflows/radar.yml -->
 <picture>
-  <source media="(prefers-color-scheme: dark)"  srcset="assets/signals-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/signals-light.svg">
-  <img src="assets/signals-dark.svg" width="880" alt="skill radar and 3D activity skyline of recent GitHub contributions">
+  <source media="(prefers-color-scheme: dark)"  srcset="assets/signals-dark.svg?v=2">
+  <source media="(prefers-color-scheme: light)" srcset="assets/signals-light.svg?v=2">
+  <img src="assets/signals-dark.svg?v=2" width="880" alt="skill radar and 3D activity skyline of recent GitHub contributions">
 </picture>
 
 </div>
@@ -89,9 +89,9 @@ I also build AI features: **RAG pipelines**, **LLM integrations** and **agent wo
 <table align="center"><tr>
 <td>
 <picture>
-  <source media="(prefers-color-scheme: dark)"  srcset="assets/card-stats-dark.svg?v=3">
-  <source media="(prefers-color-scheme: light)" srcset="assets/card-stats-light.svg?v=3">
-  <img src="assets/card-stats-dark.svg?v=3" width="410" alt="GitHub statistics">
+  <source media="(prefers-color-scheme: dark)"  srcset="assets/card-stats-dark.svg?v=4">
+  <source media="(prefers-color-scheme: light)" srcset="assets/card-stats-light.svg?v=4">
+  <img src="assets/card-stats-dark.svg?v=4" width="410" alt="GitHub statistics">
 </picture>
 </td>
 <td>

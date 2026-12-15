@@ -14,7 +14,8 @@ assets/projects.json, as <out>/card-<repo>-{dark,light}.svg.
 Repo star and fork counts come from the live API on every run. Descriptions come from
 projects.json when set, otherwise the repo's own GitHub description.
 
-No token is needed: contributions fall back to the public profile page. One in
+No token is needed: contributions fall back to the public profile page, and the
+contribution tiles cover the current calendar year. One in
 $GITHUB_TOKEN raises the API rate limit.
 """
 
@@ -115,12 +116,10 @@ query($login:String!){
 """
 
 
-def scrape_days(user: str, year: int | None = None):
-    """Public contribution calendar, no token needed: [(date, count)].
-    The last 12 months, or one calendar year."""
+def scrape_days(user: str):
+    """Public contribution calendar, no token needed: [(date, count)]."""
     import re
-    query = f"?from={year}-01-01&to={year}-12-31" if year else ""
-    req = urllib.request.Request(f"https://github.com/users/{user}/contributions{query}", headers=UA)
+    req = urllib.request.Request(f"https://github.com/users/{user}/contributions", headers=UA)
     html = urllib.request.urlopen(req, timeout=30).read().decode()
     dates = dict((i, d) for d, i in re.findall(r'data-date="([\d-]+)"[^>]*?id="([^"]+)"', html))
     days = []
@@ -149,22 +148,6 @@ def contribution_days(user: str, token: str | None):
             print(f"  contributions unavailable ({e})", file=sys.stderr)
             return None
     return days or None
-
-
-def all_time_days(user: str, since: int):
-    """[(date, count)] for every year since `since`, or None. All or nothing,
-    so a failed year never shows up as a smaller total."""
-    try:
-        days = []
-        for year in range(since, dt.date.today().year + 1):
-            got = scrape_days(user, year)
-            if not got:
-                raise ValueError(f"no calendar for {year}")
-            days += got
-        return days
-    except Exception as e:
-        print(f"  all-time contributions unavailable ({e})", file=sys.stderr)
-        return None
 
 
 def streaks(days):
@@ -247,13 +230,13 @@ def frame(w, h, c, body, label):
 # --------------------------------------------------------------------------- #
 
 
-def render_stats(user, stats, theme):
+def render_stats(user, stats, theme, year):
     c = THEMES[theme]
     pad = 22
     vp = pad + 8  # vertical padding, roomier than the side padding
     # Fixed 2x3 order; a metric that could not be fetched shows an em dash.
-    order = ["Contributions (1y)", "Avg per active day", "Longest streak",
-             "Public repos", "Active days"]
+    order = ["Contributions", "Avg per active day", "Longest streak",
+             "Public repos (total)", "Active days"]
     have = dict(stats)
     tiles = [(have.get(k, "—"), k) for k in order]
     cols = 3
@@ -271,6 +254,8 @@ def render_stats(user, stats, theme):
     out = [
         f'<text x="{pad}" y="{vp + 14}" font-size="15" font-weight="700" '
         f'fill="{c["title"]}">{esc(user)}</text>',
+        f'<text x="{W - pad}" y="{vp + 14}" font-size="11" text-anchor="end" '
+        f'fill="{c["muted"]}">{year} activity</text>',
         f'<line x1="{pad}" y1="{vp + 26}" x2="{W - pad}" y2="{vp + 26}" '
         f'stroke="{c["border"]}"/>',
     ]
@@ -404,23 +389,24 @@ def main(argv=None):
         page += 1
     owned = [r for r in repos if not r["fork"]]
 
-    tiles = [("Public repos", f"{user['public_repos']:,}")]
+    tiles = [("Public repos (total)", f"{user['public_repos']:,}")]
 
+    # Calendar year to date, so the card and the skyline always cover the same
+    # days and roll over to the new year on 1 January by themselves.
     days = contribution_days(args.user, token)
+    year = days[-1][0].year if days else dt.date.today().year
+    days = [(d, c) for d, c in (days or []) if d.year == year]
     if days:
-        tiles += [("Contributions (1y)", f"{sum(c for _, c in days):,}"),
-                  ("Longest streak", f"{streaks(days)[1]:,}")]
-
-    history = all_time_days(args.user, int(user["created_at"][:4]))
-    if history:
-        total, active = sum(c for _, c in history), sum(c > 0 for _, c in history)
-        tiles.append(("Active days", f"{active:,}"))
+        total, active = sum(c for _, c in days), sum(c > 0 for _, c in days)
+        tiles += [("Contributions", f"{total:,}"),
+                  ("Longest streak", f"{streaks(days)[1]:,}"),
+                  ("Active days", f"{active:,}")]
         if active:
             tiles.append(("Avg per active day", f"{total / active:.1f}"))
 
     for theme in ("dark", "light"):
         dest = args.out / f"card-stats-{theme}.svg"
-        dest.write_text(render_stats(args.user, tiles, theme), encoding="utf-8")
+        dest.write_text(render_stats(args.user, tiles, theme, year), encoding="utf-8")
     print(f"wrote card-stats-*.svg  ({len(tiles)} tiles)")
 
     # Language bar: sum language bytes across owned, non-fork repos.
