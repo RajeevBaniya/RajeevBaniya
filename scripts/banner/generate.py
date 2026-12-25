@@ -36,17 +36,14 @@ ROWS = [
     ("Role", "Full Stack Developer"),
     ("Status", "Idea → Plan → Build → Ship → Learn"),
     ("Focus", "LLMs · RAG Pipelines · AI Products"),
-    ("Core.Lang", "Python · TypeScript · JavaScript · SQL"),
-    ("Core.Frontend", "React · Next.js · Tailwind CSS · Vite"),
+    ("Core.Lang", "Python · TypeScript · JavaScript"),
+    ("Core.Frontend", "React.js · Next.js · Tailwind CSS"),
     ("Core.Backend", "FastAPI · Node.js · Express.js · Go"),
-    ("Core.Database", "PostgreSQL · MySQL · MongoDB · Redis · Supabase"),
-    ("Core.AI", "RAG · LangChain · LangGraph · Pinecone"),
-    ("Core.LLM", "Hugging Face · Gemini · Groq"),
+    ("Core.Database", "PostgreSQL · MySQL · MongoDB · Redis · Pinecone"),
+    ("Core.AI", "RAG · LangChain · LangGraph · Vector DB"),
+    ("Core.LLM", "Claude · OpenAI · Gemini · Groq · Hugging Face"),
     ("Core.Infra", "Docker · AWS · Firebase · Cloudflare · Vercel · CI/CD"),
-    ("Grid.Mail", "rjbaniya.contact@gmail.com"),
-    ("Grid.LinkedIn", "/in/rajeev-baniya"),
-    ("Grid.GitHub", "RajeevBaniya"),
-    ("Grid.Portfolio", "baniyarajeev.com.np"),
+    ("Contact", "rjbaniya.contact@gmail.com"),
 ]
 
 THEMES = {
@@ -442,7 +439,7 @@ def render_svg(
                 f"{html.escape(value)}</text>",
             ]
         )
-        row_y += 23
+        row_y += 28  # 12 rows, spread to fill the panel
 
     parts.extend(
         [
@@ -483,7 +480,7 @@ def main() -> None:
         for name, points in sampled.items():
             np.save(DATA / f"{name}-{theme}.npy", points)
         svg = render_svg(theme, portraits[theme], sampled, rng)
-        output = ASSETS / f"banner-{theme}.v16.svg"
+        output = ASSETS / f"banner-{theme}.v17.svg"
         output.write_text(svg, encoding="utf-8")
         byte_size = output.stat().st_size
         print(
